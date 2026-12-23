@@ -1,0 +1,10 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+*.abo
+*.log
+*.nc
+*.files
+*.out
