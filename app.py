@@ -71,13 +71,28 @@ mat_id = st.selectbox(
 )
 mat = materials[mat_id]
 
-acell = st.number_input("acell (Bohr)", value=float(mat["acell"]), format="%.4f", key=f"acell_{mat_id}")
-ecut = st.number_input("ecut (Hartree)", value=float(mat["ecut"]), format="%.2f", key=f"ecut_{mat_id}")
-znucl = int(st.number_input("znucl", value=int(mat["znucl"]), step=1, key=f"znucl_{mat_id}"))
+# Перевірка відповідності ntypat ↔ nspecies з бланку
+if mat["ntypat"] != nspecies:
+    st.warning(
+        f"Обраний матеріал має {mat['ntypat']} вид(ів) атомів, "
+        f"а бланк вказує nspecies={nspecies}. Це різні речі — "
+        f"може бути неконсистентно."
+    )
+
+st.caption(
+    f"ntypat: {mat['ntypat']} · natom: {mat['natom']} · "
+    f"Z: {mat['znucl']} · typat: {mat['typat']}"
+)
+
+acell = st.number_input("acell (Bohr)", value=float(mat["acell"]),
+                        format="%.4f", key=f"acell_{mat_id}")
+ecut = st.number_input("ecut (Hartree)", value=float(mat["ecut"]),
+                       format="%.2f", key=f"ecut_{mat_id}")
 ngkpt = st.text_input("ngkpt", value=mat["ngkpt"], key=f"ngkpt_{mat_id}")
 toldfe = st.text_input("toldfe", value=mat["toldfe"], key=f"toldfe_{mat_id}")
 ntime = int(st.number_input("ntime (для релаксації)", min_value=5, max_value=200,
-                            value=int(mat.get("ntime", 20)), step=1, key=f"ntime_{mat_id}"))
+                            value=int(mat.get("ntime", 20)), step=1,
+                            key=f"ntime_{mat_id}"))
 
 # ---------- 3. Генерація ----------
 st.subheader("3. Генерація .abi")
@@ -91,7 +106,12 @@ if st.button("⚙️ Згенерувати .abi"):
         "material_name": mat["title"],
         "acell": acell,
         "ecut": ecut,
-        "znucl": znucl,
+        "ntypat": mat["ntypat"],
+        "znucl": mat["znucl"],
+        "natom": mat["natom"],
+        "typat": mat["typat"],
+        "rprim": mat["rprim"],
+        "xred": mat["xred"],
         "ngkpt": ngkpt,
         "toldfe": toldfe,
         "ntime": ntime,

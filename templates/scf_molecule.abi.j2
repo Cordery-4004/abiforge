@@ -2,17 +2,21 @@
 ndtset 1
 
 acell 3*{{ acell }} Bohr
-rprim 1.0 0.0 0.0
-      0.0 1.0 0.0
-      0.0 0.0 1.0
+rprim
+{% for row in rprim %}
+      {{ row | join(" ") }}
+{% endfor %}
 
-ntypat 1
-znucl {{ znucl }}
-natom 2
-typat 1 1
-xred 0.0 0.0 0.0
-     0.0 0.0 0.15
+ntypat {{ ntypat }}
+znucl {{ znucl | join(" ") }}
+natom {{ natom }}
+typat {{ typat | join(" ") }}
+xred
+{% for row in xred %}
+      {{ row | join(" ") }}
+{% endfor %}
 
+# Gamma only
 kptopt 0
 nkpt 1
 kpt 0.0 0.0 0.0
