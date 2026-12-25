@@ -1,0 +1,30 @@
+# ABINIT: bulk SCF + Relax
+ndtset 2
+
+acell 3*{{ acell }} Bohr
+rprim 0.0 0.5 0.5
+      0.5 0.0 0.5
+      0.5 0.5 0.0
+
+ntypat 1
+znucl {{ znucl }}
+natom 2
+typat 1 1
+xred 0.0 0.0 0.0
+     0.25 0.25 0.25
+
+ngkpt {{ ngkpt }}
+nshiftk 4
+shiftk 0.5 0.5 0.5
+       0.5 0.0 0.0
+       0.0 0.5 0.0
+       0.0 0.0 0.5
+
+ecut {{ ecut }}
+toldfe {{ toldfe }}
+nstep 50
+
+ionmov2 2
+ntime2 {{ ntime }}
+tolmxf2 1.0d-5
+getwfk2 1

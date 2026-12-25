@@ -1,0 +1,13 @@
+{
+  "id": "scf_bulk",
+  "title": "SCF (bulk)",
+  "description": "Один датасет, self-consistent field для періодичної системи.",
+  "goal": ["scf"],
+  "periodicity": ["periodic"],
+  "nspecies": "any",
+  "electronic": "any",
+  "spin": "any",
+  "chain": "single",
+  "template": "scf_bulk.abi.j2",
+  "priority": 100
+}

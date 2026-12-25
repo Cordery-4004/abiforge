@@ -1,0 +1,22 @@
+# ABINIT: isolated molecule (box with vacuum)
+ndtset 1
+
+acell 3*{{ acell }} Bohr
+rprim 1.0 0.0 0.0
+      0.0 1.0 0.0
+      0.0 0.0 1.0
+
+ntypat 1
+znucl {{ znucl }}
+natom 2
+typat 1 1
+xred 0.0 0.0 0.0
+     0.0 0.0 0.15
+
+kptopt 0
+nkpt 1
+kpt 0.0 0.0 0.0
+
+ecut {{ ecut }}
+toldfe {{ toldfe }}
+nstep 50

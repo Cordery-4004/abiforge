@@ -1,0 +1,13 @@
+{
+  "id": "scf_relax_bulk",
+  "title": "SCF + релаксація (bulk)",
+  "description": "SCF + оптимізація геометрії (BFGS).",
+  "goal": ["relax"],
+  "periodicity": ["periodic"],
+  "nspecies": "any",
+  "electronic": "any",
+  "spin": "any",
+  "chain": "multi",
+  "template": "scf_relax_bulk.abi.j2",
+  "priority": 100
+}

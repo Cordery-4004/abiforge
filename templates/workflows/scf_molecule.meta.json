@@ -1,0 +1,13 @@
+{
+  "id": "scf_molecule",
+  "title": "SCF (ізольована система)",
+  "description": "Молекула/кластер у великій комірці з вакуумом.",
+  "goal": ["scf"],
+  "periodicity": ["isolated"],
+  "nspecies": "any",
+  "electronic": "any",
+  "spin": "any",
+  "chain": "single",
+  "template": "scf_molecule.abi.j2",
+  "priority": 100
+}
