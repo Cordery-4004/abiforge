@@ -3,11 +3,16 @@ from pathlib import Path
 
 import streamlit as st
 
-from utils.renderer import render_template
 from utils.index_search import search
+from utils.renderer import render_template
 
 st.set_page_config(page_title="ABINIT Generator", page_icon="🧪")
 st.title("ABINIT Input Generator")
+
+if "selected_wf" not in st.session_state:
+    st.session_state.selected_wf = None
+if "search_results" not in st.session_state:
+    st.session_state.search_results = []
 
 # ---------- 1. Бланк запиту ----------
 st.subheader("1. Бланк запиту")
@@ -33,20 +38,35 @@ intent = {
 
 if st.button("🔍 Знайти шаблон за бланком"):
     results = search(intent)
+    st.session_state.search_results = results
     if not results:
+        st.session_state.selected_wf = None
         st.error("Під цей бланк шаблону ще немає.")
     else:
-        st.success(f"Знайдено варіантів: {len(results)}")
-        for i, res in enumerate(results, 1):
-            wf = res["wf"]
-            st.markdown(f"**{i}. {wf['title']}** — `{wf['id']}` · score={res['score']:.2f}")
-            if wf.get("description"):
-                st.caption(wf["description"])
-            with st.expander("Чому саме цей шаблон"):
-                for field, det in res["details"].items():
-                    st.write(f"- `{field}`: {'✓' if det['ok'] else '✗'} (+{det['pts']})")
+        st.session_state.selected_wf = results[0]["wf"]
 
-# ---------- 2. Параметри Si (MVP, як було) ----------
+if st.session_state.search_results:
+    results = st.session_state.search_results
+    st.success(f"Знайдено варіантів: {len(results)}")
+    titles = [f"{r['wf']['title']} ({r['wf']['id']})" for r in results]
+    idx = st.selectbox(
+        "Оберіть шаблон",
+        range(len(titles)),
+        format_func=lambda i: titles[i],
+        key="wf_choice",
+    )
+    st.session_state.selected_wf = results[idx]["wf"]
+    chosen = st.session_state.selected_wf
+
+    st.markdown(f"**Обраний воркфлоу:** `{chosen['id']}` → файл `{chosen['template']}`")
+    if chosen.get("description"):
+        st.caption(chosen["description"])
+
+    with st.expander("Деталі збігу"):
+        for field, det in results[idx]["details"].items():
+            st.write(f"- `{field}`: {'✓' if det['ok'] else '✗'} (+{det['pts']})")
+
+# ---------- 2. Параметри Si (MVP) ----------
 st.subheader("2. Параметри Si (MVP)")
 
 preset_path = Path(__file__).parent / "presets" / "si.json"
@@ -58,12 +78,35 @@ ecut = st.number_input("ecut (Hartree)", value=float(preset["ecut"]), format="%.
 znucl = int(st.number_input("znucl", value=int(preset["znucl"]), step=1))
 ngkpt = st.text_input("ngkpt", value=preset["ngkpt"])
 toldfe = st.text_input("toldfe", value=preset["toldfe"])
+ntime = int(st.number_input("ntime (для релаксації)", min_value=5, max_value=200, value=20, step=1))
 
-if st.button("⚙️ Згенерувати .abi (Si, scf)"):
-    context = {"material_name": "Si", "acell": acell, "ecut": ecut,
-               "znucl": znucl, "ngkpt": ngkpt, "toldfe": toldfe}
-    abi_content = render_template("scf_bulk.abi.j2", context)
-    st.success("Файл згенеровано!")
+# ---------- 3. Генерація .abi за обраним шаблоном ----------
+st.subheader("3. Генерація .abi")
+
+if st.session_state.selected_wf is None:
+    st.info("Спочатку знайдіть шаблон у блоці 1 (або буде використано scf_bulk за замовчуванням).")
+
+if st.button("⚙️ Згенерувати .abi"):
+    wf = st.session_state.selected_wf
+    template_name = wf["template"] if wf else "scf_bulk.abi.j2"
+    wf_id = wf["id"] if wf else "scf_bulk"
+
+    context = {
+        "material_name": "Si",
+        "acell": acell,
+        "ecut": ecut,
+        "znucl": znucl,
+        "ngkpt": ngkpt,
+        "toldfe": toldfe,
+        "ntime": ntime,
+    }
+    abi_content = render_template(template_name, context)
+
+    st.success(f"Файл згенеровано за шаблоном `{wf_id}` ({template_name})")
     st.code(abi_content, language="text")
-    st.download_button("Завантажити .abi", data=abi_content,
-                       file_name="si_scf.abi", mime="text/plain")
+    st.download_button(
+        label="Завантажити .abi",
+        data=abi_content,
+        file_name=f"si_{wf_id}.abi",
+        mime="text/plain",
+    )
