@@ -71,17 +71,18 @@ mat_id = st.selectbox(
 )
 mat = materials[mat_id]
 
-# Перевірка відповідності ntypat ↔ nspecies з бланку
 if mat["ntypat"] != nspecies:
     st.warning(
         f"Обраний матеріал має {mat['ntypat']} вид(ів) атомів, "
-        f"а бланк вказує nspecies={nspecies}. Це різні речі — "
-        f"може бути неконсистентно."
+        f"а бланк вказує nspecies={nspecies}. Це різні речі — може бути неконсистентно."
     )
+
+if len(mat.get("pseudos", [])) != mat["ntypat"]:
+    st.error("Кількість pseudos у JSON не дорівнює ntypat — файл може не запуститись.")
 
 st.caption(
     f"ntypat: {mat['ntypat']} · natom: {mat['natom']} · "
-    f"Z: {mat['znucl']} · typat: {mat['typat']}"
+    f"Z: {mat['znucl']} · pseudos: {mat.get('pseudos')}"
 )
 
 acell = st.number_input("acell (Bohr)", value=float(mat["acell"]),
@@ -93,6 +94,12 @@ toldfe = st.text_input("toldfe", value=mat["toldfe"], key=f"toldfe_{mat_id}")
 ntime = int(st.number_input("ntime (для релаксації)", min_value=5, max_value=200,
                             value=int(mat.get("ntime", 20)), step=1,
                             key=f"ntime_{mat_id}"))
+
+pp_dirpath = st.text_input(
+    "pp_dirpath (абсолютний шлях до теки з псевдо)",
+    value="/home/cordery/abinit-pseudos",
+    help="Тека, де лежать файли .psp8. Наприклад: /home/user/abinit-pseudos",
+)
 
 # ---------- 3. Генерація ----------
 st.subheader("3. Генерація .abi")
@@ -108,6 +115,7 @@ if st.button("⚙️ Згенерувати .abi"):
         "ecut": ecut,
         "ntypat": mat["ntypat"],
         "znucl": mat["znucl"],
+        "pseudos": mat.get("pseudos", []),
         "natom": mat["natom"],
         "typat": mat["typat"],
         "rprim": mat["rprim"],
@@ -115,6 +123,7 @@ if st.button("⚙️ Згенерувати .abi"):
         "ngkpt": ngkpt,
         "toldfe": toldfe,
         "ntime": ntime,
+        "pp_dirpath": pp_dirpath,
     }
     abi_content = render_template(template_name, context)
 

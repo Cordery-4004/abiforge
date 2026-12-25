@@ -3,6 +3,7 @@
   "title": "Германій (Ge, алмазна ґратка)",
   "ntypat": 1,
   "znucl": [32],
+  "pseudos": ["32ge.psp8"],
   "natom": 2,
   "typat": [1, 1],
   "acell": 10.69,

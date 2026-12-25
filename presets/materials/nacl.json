@@ -3,6 +3,7 @@
   "title": "NaCl (кам'яна сіль)",
   "ntypat": 2,
   "znucl": [11, 17],
+  "pseudos": ["11na.psp8", "17cl.psp8"],
   "natom": 2,
   "typat": [1, 2],
   "acell": 10.66,

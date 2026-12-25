@@ -3,6 +3,7 @@
   "title": "Кремній (Si, алмазна ґратка)",
   "ntypat": 1,
   "znucl": [14],
+  "pseudos": ["14si.psp8"],
   "natom": 2,
   "typat": [1, 1],
   "acell": 10.26,
