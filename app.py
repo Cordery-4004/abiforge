@@ -9,10 +9,18 @@ from utils.renderer import render_template
 st.set_page_config(page_title="ABINIT Generator", page_icon="🧪")
 st.title("ABINIT Input Generator")
 
-if "selected_wf" not in st.session_state:
-    st.session_state.selected_wf = None
-if "search_results" not in st.session_state:
-    st.session_state.search_results = []
+MATERIALS_DIR = Path(__file__).parent / "presets" / "materials"
+
+
+def load_materials() -> dict:
+    items = {}
+    for path in sorted(MATERIALS_DIR.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        items[data.get("id", path.stem)] = data
+    return items
+
+
+materials = load_materials()
 
 # ---------- 1. Бланк запиту ----------
 st.subheader("1. Бланк запиту")
@@ -36,63 +44,51 @@ intent = {
     "chain": "multi" if goal in ("relax", "dos", "bands", "phonon") else "single",
 }
 
-if st.button("🔍 Знайти шаблон за бланком"):
-    results = search(intent)
-    st.session_state.search_results = results
-    if not results:
-        st.session_state.selected_wf = None
-        st.error("Під цей бланк шаблону ще немає.")
-    else:
-        st.session_state.selected_wf = results[0]["wf"]
+results = search(intent)
+selected_wf = None
 
-if st.session_state.search_results:
-    results = st.session_state.search_results
-    st.success(f"Знайдено варіантів: {len(results)}")
+if not results:
+    st.warning("Під цей бланк шаблону ще немає — генерація нижче використає scf_bulk як fallback.")
+else:
     titles = [f"{r['wf']['title']} ({r['wf']['id']})" for r in results]
-    idx = st.selectbox(
-        "Оберіть шаблон",
-        range(len(titles)),
-        format_func=lambda i: titles[i],
-        key="wf_choice",
-    )
-    st.session_state.selected_wf = results[idx]["wf"]
-    chosen = st.session_state.selected_wf
-
-    st.markdown(f"**Обраний воркфлоу:** `{chosen['id']}` → файл `{chosen['template']}`")
-    if chosen.get("description"):
-        st.caption(chosen["description"])
-
-    with st.expander("Деталі збігу"):
+    idx = st.selectbox("Знайдений шаблон за бланком", range(len(titles)),
+                       format_func=lambda i: titles[i])
+    selected_wf = results[idx]["wf"]
+    st.markdown(f"**Активний воркфлоу:** `{selected_wf['id']}` → `{selected_wf['template']}`")
+    if selected_wf.get("description"):
+        st.caption(selected_wf["description"])
+    with st.expander("Чому саме цей шаблон"):
         for field, det in results[idx]["details"].items():
             st.write(f"- `{field}`: {'✓' if det['ok'] else '✗'} (+{det['pts']})")
 
-# ---------- 2. Параметри Si (MVP) ----------
-st.subheader("2. Параметри Si (MVP)")
+# ---------- 2. Вибір матеріалу + параметри ----------
+st.subheader("2. Матеріал і параметри")
 
-preset_path = Path(__file__).parent / "presets" / "si.json"
-with open(preset_path, "r", encoding="utf-8") as f:
-    preset = json.load(f)
+mat_id = st.selectbox(
+    "Матеріал",
+    list(materials.keys()),
+    format_func=lambda k: materials[k]["title"],
+)
+mat = materials[mat_id]
 
-acell = st.number_input("acell (Bohr)", value=float(preset["acell"]), format="%.4f")
-ecut = st.number_input("ecut (Hartree)", value=float(preset["ecut"]), format="%.2f")
-znucl = int(st.number_input("znucl", value=int(preset["znucl"]), step=1))
-ngkpt = st.text_input("ngkpt", value=preset["ngkpt"])
-toldfe = st.text_input("toldfe", value=preset["toldfe"])
-ntime = int(st.number_input("ntime (для релаксації)", min_value=5, max_value=200, value=20, step=1))
+acell = st.number_input("acell (Bohr)", value=float(mat["acell"]), format="%.4f", key=f"acell_{mat_id}")
+ecut = st.number_input("ecut (Hartree)", value=float(mat["ecut"]), format="%.2f", key=f"ecut_{mat_id}")
+znucl = int(st.number_input("znucl", value=int(mat["znucl"]), step=1, key=f"znucl_{mat_id}"))
+ngkpt = st.text_input("ngkpt", value=mat["ngkpt"], key=f"ngkpt_{mat_id}")
+toldfe = st.text_input("toldfe", value=mat["toldfe"], key=f"toldfe_{mat_id}")
+ntime = int(st.number_input("ntime (для релаксації)", min_value=5, max_value=200,
+                            value=int(mat.get("ntime", 20)), step=1, key=f"ntime_{mat_id}"))
 
-# ---------- 3. Генерація .abi за обраним шаблоном ----------
+# ---------- 3. Генерація ----------
 st.subheader("3. Генерація .abi")
 
-if st.session_state.selected_wf is None:
-    st.info("Спочатку знайдіть шаблон у блоці 1 (або буде використано scf_bulk за замовчуванням).")
-
 if st.button("⚙️ Згенерувати .abi"):
-    wf = st.session_state.selected_wf
+    wf = selected_wf
     template_name = wf["template"] if wf else "scf_bulk.abi.j2"
     wf_id = wf["id"] if wf else "scf_bulk"
 
     context = {
-        "material_name": "Si",
+        "material_name": mat["title"],
         "acell": acell,
         "ecut": ecut,
         "znucl": znucl,
@@ -102,11 +98,7 @@ if st.button("⚙️ Згенерувати .abi"):
     }
     abi_content = render_template(template_name, context)
 
-    st.success(f"Файл згенеровано за шаблоном `{wf_id}` ({template_name})")
+    st.success(f"Файл згенеровано: `{wf_id}` ({template_name}) для `{mat_id}`")
     st.code(abi_content, language="text")
-    st.download_button(
-        label="Завантажити .abi",
-        data=abi_content,
-        file_name=f"si_{wf_id}.abi",
-        mime="text/plain",
-    )
+    st.download_button("Завантажити .abi", data=abi_content,
+                       file_name=f"{mat_id}_{wf_id}.abi", mime="text/plain")

@@ -1,8 +1,0 @@
-{
-  "material_name": "Si",
-  "acell": 10.26,
-  "ecut": 12.0,
-  "znucl": 14,
-  "ngkpt": "4 4 4",
-  "toldfe": "1.0d-6"
-}

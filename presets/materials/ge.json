@@ -1,0 +1,11 @@
+{
+  "id": "ge",
+  "title": "Германій (Ge, алмазна ґратка)",
+  "znucl": 32,
+  "acell": 10.69,
+  "ecut": 12.0,
+  "ngkpt": "4 4 4",
+  "toldfe": "1.0d-6",
+  "ntime": 20,
+  "is_metal": false
+}

@@ -1,0 +1,11 @@
+{
+  "id": "si",
+  "title": "Кремній (Si, алмазна ґратка)",
+  "znucl": 14,
+  "acell": 10.26,
+  "ecut": 12.0,
+  "ngkpt": "4 4 4",
+  "toldfe": "1.0d-6",
+  "ntime": 20,
+  "is_metal": false
+}
