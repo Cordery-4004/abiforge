@@ -1,0 +1,24 @@
+{
+  "elements": {
+    "14": {
+      "symbol": "Si",
+      "filename": "14si.psp8",
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Si.psp8.gz"
+    },
+    "32": {
+      "symbol": "Ge",
+      "filename": "32ge.psp8",
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Ge.psp8.gz"
+    },
+    "11": {
+      "symbol": "Na",
+      "filename": "11na.psp8",
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Na.psp8.gz"
+    },
+    "17": {
+      "symbol": "Cl",
+      "filename": "17cl.psp8",
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Cl.psp8.gz"
+    }
+  }
+}

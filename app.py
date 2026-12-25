@@ -5,6 +5,7 @@ import streamlit as st
 
 from utils.index_search import search
 from utils.renderer import render_template
+from utils.pseudo_manager import PSEUDO_DIR, resolve_pseudos, download_missing
 
 st.set_page_config(page_title="ABINIT Generator", page_icon="🧪")
 st.title("ABINIT Input Generator")
@@ -77,14 +78,6 @@ if mat["ntypat"] != nspecies:
         f"а бланк вказує nspecies={nspecies}. Це різні речі — може бути неконсистентно."
     )
 
-if len(mat.get("pseudos", [])) != mat["ntypat"]:
-    st.error("Кількість pseudos у JSON не дорівнює ntypat — файл може не запуститись.")
-
-st.caption(
-    f"ntypat: {mat['ntypat']} · natom: {mat['natom']} · "
-    f"Z: {mat['znucl']} · pseudos: {mat.get('pseudos')}"
-)
-
 acell = st.number_input("acell (Bohr)", value=float(mat["acell"]),
                         format="%.4f", key=f"acell_{mat_id}")
 ecut = st.number_input("ecut (Hartree)", value=float(mat["ecut"]),
@@ -95,11 +88,25 @@ ntime = int(st.number_input("ntime (для релаксації)", min_value=5, 
                             value=int(mat.get("ntime", 20)), step=1,
                             key=f"ntime_{mat_id}"))
 
-pp_dirpath = st.text_input(
-    "pp_dirpath (абсолютний шлях до теки з псевдо)",
-    value="/home/cordery/abinit-pseudos",
-    help="Тека, де лежать файли .psp8. Наприклад: /home/user/abinit-pseudos",
-)
+# --- Псевдопотенціали ---
+pseudos_resolved, missing = resolve_pseudos(mat["znucl"])
+
+st.caption(f"ntypat: {mat['ntypat']} · natom: {mat['natom']} · Z: {mat['znucl']}")
+st.caption(f"pp_dirpath: {PSEUDO_DIR}")
+st.caption(f"pseudos: {pseudos_resolved}")
+
+if missing:
+    names = ", ".join(
+        f"{z} ({entry['symbol'] if entry else 'немає в index.json'})" for z, entry in missing
+    )
+    st.warning(f"Відсутні файли псевдопотенціалів: {names}")
+    if st.button("⬇️ Завантажити відсутні псевдо"):
+        try:
+            download_missing(missing)
+            st.success("Завантажено! Оновлюю сторінку...")
+            st.rerun()
+        except Exception as e:
+            st.error(f"Помилка завантаження: {e}")
 
 # ---------- 3. Генерація ----------
 st.subheader("3. Генерація .abi")
@@ -115,7 +122,7 @@ if st.button("⚙️ Згенерувати .abi"):
         "ecut": ecut,
         "ntypat": mat["ntypat"],
         "znucl": mat["znucl"],
-        "pseudos": mat.get("pseudos", []),
+        "pseudos": pseudos_resolved,
         "natom": mat["natom"],
         "typat": mat["typat"],
         "rprim": mat["rprim"],
@@ -123,7 +130,7 @@ if st.button("⚙️ Згенерувати .abi"):
         "ngkpt": ngkpt,
         "toldfe": toldfe,
         "ntime": ntime,
-        "pp_dirpath": pp_dirpath,
+        "pp_dirpath": str(PSEUDO_DIR),
     }
     abi_content = render_template(template_name, context)
 
