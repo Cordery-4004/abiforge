@@ -6,6 +6,7 @@ import streamlit as st
 from utils.index_search import search
 from utils.renderer import render_template
 from utils.pseudo_manager import PSEUDO_DIR, resolve_pseudos, download_missing
+from utils.validator import validate_config
 
 st.set_page_config(page_title="ABINIT Generator", page_icon="🧪")
 st.title("ABINIT Input Generator")
@@ -91,7 +92,10 @@ ntime = int(st.number_input("ntime (для релаксації)", min_value=5, 
 # --- Псевдопотенціали ---
 pseudos_resolved, missing = resolve_pseudos(mat["znucl"])
 
-st.caption(f"ntypat: {mat['ntypat']} · natom: {mat['natom']} · Z: {mat['znucl']}")
+st.caption(
+    f"ntypat: {mat['ntypat']} · natom: {mat['natom']} · Z: {mat['znucl']} · "
+    f"is_metal: {mat.get('is_metal', False)}"
+)
 st.caption(f"pp_dirpath: {PSEUDO_DIR}")
 st.caption(f"pseudos: {pseudos_resolved}")
 
@@ -108,10 +112,26 @@ if missing:
         except Exception as e:
             st.error(f"Помилка завантаження: {e}")
 
+# --- Валідація ---
+params = {
+    "ecut": ecut,
+    "ngkpt": ngkpt,
+    "toldfe": toldfe,
+    "ntime": ntime,
+    "occopt": mat.get("occopt"),
+    "tsmear": mat.get("tsmear"),
+}
+errors, warnings = validate_config(mat, params, pseudos_resolved)
+
+if errors:
+    st.error("Помилки конфігурації:\n- " + "\n- ".join(errors))
+if warnings:
+    st.warning("Попередження:\n- " + "\n- ".join(warnings))
+
 # ---------- 3. Генерація ----------
 st.subheader("3. Генерація .abi")
 
-if st.button("⚙️ Згенерувати .abi"):
+if st.button("⚙️ Згенерувати .abi", disabled=bool(errors or missing)):
     wf = selected_wf
     template_name = wf["template"] if wf else "scf_bulk.abi.j2"
     wf_id = wf["id"] if wf else "scf_bulk"
@@ -131,6 +151,8 @@ if st.button("⚙️ Згенерувати .abi"):
         "toldfe": toldfe,
         "ntime": ntime,
         "pp_dirpath": str(PSEUDO_DIR),
+        "occopt": mat.get("occopt") if mat.get("is_metal") else None,
+        "tsmear": mat.get("tsmear") if mat.get("is_metal") else None,
     }
     abi_content = render_template(template_name, context)
 

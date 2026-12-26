@@ -19,6 +19,16 @@
       "symbol": "Cl",
       "filename": "17cl.psp8",
       "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Cl.psp8.gz"
+    },
+    "22": {
+      "symbol": "Ti",
+      "filename": "22ti.psp8",
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Ti.psp8.gz"
+    },
+    "6": {
+      "symbol": "C",
+      "filename": "06c.psp8",
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/C.psp8.gz"
     }
   }
 }
