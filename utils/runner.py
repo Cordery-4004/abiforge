@@ -1,0 +1,89 @@
+from pathlib import Path
+from datetime import datetime
+import subprocess
+import shutil
+import re
+
+RUNS_DIR = Path(__file__).resolve().parent.parent / "runs"
+
+
+def abinit_available() -> bool:
+    return shutil.which("abinit") is not None
+
+
+def _extract_last(pattern: str, text: str):
+    matches = re.findall(pattern, text)
+    return matches[-1] if matches else None
+
+
+def run_abinit_local(abi_content: str, abi_filename: str, timeout_sec: int = 60) -> dict:
+    """
+    Запускає ABINIT локально в окремій теці runs/<timestamp>_<stem>/.
+    Повертає словник зі статусом, шляхами та розпарсеними метриками.
+    """
+    if not abinit_available():
+        return {
+            "ok": False,
+            "error": "abinit не знайдено в PATH.",
+        }
+
+    RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    stem = Path(abi_filename).stem
+    run_id = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{stem}"
+    run_dir = RUNS_DIR / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+
+    abi_path = run_dir / abi_filename
+    abi_path.write_text(abi_content, encoding="utf-8")
+
+    try:
+        proc = subprocess.run(
+            ["abinit", abi_filename],
+            cwd=run_dir,
+            capture_output=True,
+            text=True,
+            timeout=timeout_sec,
+        )
+        returncode = proc.returncode
+        stdout = proc.stdout or ""
+        stderr = proc.stderr or ""
+        timed_out = False
+    except subprocess.TimeoutExpired as e:
+        returncode = -1
+        stdout = (e.stdout.decode("utf-8", errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or ""))
+        stderr = (e.stderr.decode("utf-8", errors="replace") if isinstance(e.stderr, bytes) else (e.stderr or ""))
+        timed_out = True
+
+    log_path = run_dir / f"{stem}.log"
+    log_path.write_text(stdout + ("\n--- STDERR ---\n" + stderr if stderr else ""), encoding="utf-8")
+
+    abo_path = run_dir / f"{stem}.abo"
+    abo_text = abo_path.read_text(encoding="utf-8", errors="replace") if abo_path.exists() else stdout
+
+    completed = "Calculation completed" in abo_text
+    has_error = "--- !ERROR" in abo_text or returncode != 0
+
+    etotal = _extract_last(r"Total energy \(etotal\) \[Ha\]=\s*([-+]?\d+\.\d+(?:[Ee][-+]?\d+)?)", abo_text)
+    if etotal is None:
+        etotal = _extract_last(r"etotal\s+([-+]?\d+\.\d+(?:[Ee][-+]?\d+)?)", abo_text)
+
+    fermi = _extract_last(r"Fermi \(or HOMO\) energy \(hartree\)\s*=\s*([-+]?\d+\.\d+(?:[Ee][-+]?\d+)?)", abo_text)
+
+    log_tail = "\n".join((abo_text or stdout).splitlines()[-40:])
+
+    ok = bool(completed and not has_error and not timed_out)
+
+    return {
+        "ok": ok,
+        "timed_out": timed_out,
+        "returncode": returncode,
+        "run_dir": str(run_dir),
+        "abi_path": str(abi_path),
+        "abo_path": str(abo_path) if abo_path.exists() else None,
+        "log_path": str(log_path),
+        "completed": completed,
+        "has_error": has_error,
+        "etotal_ha": etotal,
+        "fermi_ha": fermi,
+        "log_tail": log_tail,
+    }
