@@ -156,10 +156,16 @@ context = {
     "pp_dirpath": str(PSEUDO_DIR),
     "occopt": mat.get("occopt") if mat.get("is_metal") else None,
     "tsmear": mat.get("tsmear") if mat.get("is_metal") else None,
+    "is_metal": mat.get("is_metal", False),
 }
 
 abi_filename = f"{mat_id}_{wf_id}.abi"
 disabled = bool(errors or missing)
+
+timeout_sec = int(st.number_input(
+    "Таймаут запуску ABINIT (сек)",
+    min_value=5, max_value=600, value=60, step=5,
+))
 
 col1, col2 = st.columns([1, 1])
 with col1:
@@ -178,9 +184,8 @@ if gen_clicked or run_clicked:
                        file_name=abi_filename, mime="text/plain")
 
     if run_clicked:
-        timeout_sec = st.number_input("Таймаут запуску (сек)", min_value=5, max_value=600, value=60, step=5)
-        with st.spinner("ABINIT рахує..."):
-            res = run_abinit_local(abi_content, abi_filename, timeout_sec=int(timeout_sec))
+        with st.spinner(f"ABINIT рахує (таймаут {timeout_sec} с)..."):
+            res = run_abinit_local(abi_content, abi_filename, timeout_sec=timeout_sec)
 
         if res.get("ok"):
             st.success(f"Розрахунок завершено успішно! Тека: `{res['run_dir']}`")
@@ -195,7 +200,7 @@ if gen_clicked or run_clicked:
         if res.get("log_tail"):
             with st.expander("Останні рядки виводу / .abo"):
                 st.code(res["log_tail"], language="text")
-
+                
 # ---------- 4. Convergence / Batch запуск (SCF) ----------
 st.divider()
 st.subheader("4. Convergence helper (серія SCF)")

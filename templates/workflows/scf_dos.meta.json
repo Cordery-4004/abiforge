@@ -1,0 +1,13 @@
+{
+  "id": "scf_dos",
+  "title": "SCF + DOS (NSCF)",
+  "description": "Двоетапний розрахунок DOS: SCF для густини, потім NSCF з prtdos.",
+  "goal": ["dos"],
+  "periodicity": ["periodic"],
+  "nspecies": "any",
+  "electronic": "any",
+  "spin": "any",
+  "chain": "multi",
+  "template": "scf_dos.abi.j2",
+  "priority": 100
+}
