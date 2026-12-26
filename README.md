@@ -1,98 +1,78 @@
-## Pseudopotentials
-Templates expect psp8 files in `pp_dirpath`. Classic ABINIT names:
-- Si: `14si.psp8`
-- Ge: `32ge.psp8`
-- NaCl: `11na.psp8`, `17cl.psp8`
+# AbiForge — ABINIT Input Generator
 
-Download from https://www.abinit.org/installation/pseudopotentials
-(PseudoDojo files also work; just rename in `presets/materials/*.json` if needed.)
-
-# ABINIT Input Generator
-
-Локальний веб-конструктор (Streamlit + Jinja2) для генерації вхідних файлів ABINIT
-за структурованим бланком (Intent): матеріал + сценарій розрахунку.
+Локальний веб-конструктор (Streamlit + Jinja2) для генерації та швидкого запуску вхідних файлів ABINIT за структурованим бланком (Intent).
 
 ## Що вміє зараз
 
-- Бланк запиту: мета (`scf`, `relax`, `dos`, `bands`, `phonon`), періодичність
-  (`periodic`, `isolated`, `slab`), кількість хімічних видів (`nspecies`),
-  метал/не-метал, спін.
-- Першорівневий детермінований пошук воркфлоу за бланком (`templates/workflows/*.meta.json`).
-- Матеріали як дані (`presets/materials/*.json`): `ntypat`, `znucl`, `pseudos`,
-  `natom`, `typat`, `acell`, `rprim`, `xred`, `ecut`, `ngkpt`, `toldfe`.
-  Зараз є `Si`, `Ge`, `NaCl`.
-- Універсальні Jinja2-шаблони (`templates/*.abi.j2`), які рендерять будь-який
-  матеріал із JSON без прив’язки до елемента.
-- Менеджер псевдопотенціалів (`utils/pseudo_manager.py` + `pseudos/index.json`):
-  автоматично резолвить `znucl` → файли `.psp8` і може завантажувати відсутні
-  з PseudoDojo через кнопку в UI.
-- Перевірено наскрізно: згенерований `Si SCF` запускається в ABINIT 9.10.4
-  без попереджень і завершується `Calculation completed`.
+- Бланк Intent: мета (`scf`, `relax`, `dos`, `bands`, `phonon`), періодичність (`periodic`, `isolated`, `slab`), `nspecies`, метал/не-метал, спін.
+- Першорівневий пошук воркфлоу за бланком через `templates/workflows/*.meta.json`.
+- Матеріали як дані (`presets/materials/*.json`): Si, Ge, NaCl, TiC, ZrC, NbC (`ntypat`, `znucl`, `pseudos`, `natom`, `typat`, `acell`, `rprim`, `xred`, `ecut`, `ngkpt`, `toldfe`, `is_metal`, `occopt`, `tsmear`).
+- Універсальні шаблони (`templates/*.abi.j2`):
+  - `scf_bulk.abi.j2` — SCF для bulk;
+  - `scf_relax_bulk.abi.j2` — SCF + релаксація (`ionmov`, `optcell`, `ecutsm`, `dilatmx`, `getwfk2`);
+  - `scf_molecule.abi.j2` — ізольована система (`kptopt 0`);
+  - `scf_dos.abi.j2` — SCF + NSCF + DOS (`iscf2 -3`, smearing `prtdos 1` для металів і тетраедри `prtdos 2` для напівпровідників/ізоляторів).
+- Псевдопотенціали: `pseudos/index.json` + `utils/pseudo_manager.py` (автоматичний резолв по `znucl`, завантаження відсутніх `.psp8` з PseudoDojo через UI).
+- Валідатор (`utils/validator.py`): перевірка `ecut`, `ngkpt`, `len(pseudos) == ntypat`, наявність `occopt/tsmear` для металів.
+- Локальний запуск ABINIT з UI (`utils/runner.py`): `subprocess`, таймаут, окремі теки в `runs/`, парсинг `etotal` і `Fermi`.
+- Convergence / Batch helper (`utils/batch_runner.py`): серії по `ecut` або `ngkpt`, паралельний запуск через `ProcessPoolExecutor`, таблиця `ΔE (meV/atom)`, графік, ZIP-експорт результатів.
+- Перевірені запуски: Si SCF, TiC metallic relax, ZrC/NbC SCF, Si/Ge/TiC DOS.
+
+## Вимоги до середовища
+
+- Python 3.10+ та віртуальне середовище `.venv`.
+- Встановлений системний бінарник `abinit` (наприклад, ABINIT 9.10+) у `PATH`.
+- Псевдопотенціали PseudoDojo `.psp8` (завантажуються через UI або кладуться в `pseudos/`).
 
 ## Структура проєкту
 
-```text
-abinit-generator/
-├── app.py                     # Streamlit UI
-├── presets/materials/         # JSON-дані матеріалів (si, ge, nacl)
-├── templates/
-│   ├── *.abi.j2               # універсальні Jinja2-шаблони
-│   └── workflows/*.meta.json  # бірки воркфлоу для пошуку за бланком
-├── pseudos/                   # .psp8 файли + index.json
-├── utils/
-│   ├── index_search.py        # пошук воркфлоу за бланком
-│   ├── renderer.py            # рендер Jinja2
-│   ├── pseudo_manager.py      # резолв/завантаження псевдо
-│   └── validator.py           # (заготовка під перевірки)
-├── requirements.txt
-└── README.md
+- `app.py` — Streamlit UI.
+- `presets/materials/` — JSON-дані матеріалів.
+- `templates/*.abi.j2` — універсальні Jinja2-шаблони.
+- `templates/workflows/*.meta.json` — бірки воркфлоу для пошуку за бланком.
+- `pseudos/` — `.psp8` файли + `index.json`.
+- `utils/` — пошук, рендер, псевдо, валідатор, раннер, батч-раннер.
+- `runs/` — результати запусків (у `.gitignore`).
+- `requirements.txt`, `README.md`.
 
+## Як запустити локально
 
-Псевдопотенціали та ліцензія
-
-Псевдопотенціали лежать у pseudos/, реєстр — pseudos/index.json.
-Відсутні файли можна завантажити з PseudoDojo через кнопку в UI.
-PseudoDojo pseudopotentials розповсюджуються за ліцензією CC BY 4.0 —
-див. http://www.pseudo-dojo.org
-
-
-
-Як додати новий матеріал
-
-Поклади JSON у presets/materials/<id>.json з полями:
-id, title, ntypat, znucl (список), pseudos (список файлів у тому ж
-порядку), natom, typat, acell, rprim, xred, ecut, ngkpt,
-toldfe, ntime, is_metal. Новий матеріал з’явиться в UI автоматично.
-Як додати новий воркфлоу
-
-    Поклади .abi.j2 у templates/.
-
-    Поклади бірку <id>.meta.json у templates/workflows/ з полями:
-    id, title, description, goal, periodicity, nspecies,
-    electronic, spin, chain, template, priority.
-
-    Пошук підхопить його без зміни коду.
-
-
-
-Як запустити локально
-bash
-
+```bash
 cd ~/Projects/abinit-generator
 source .venv/bin/activate
 pip install -r requirements.txt
 streamlit run app.py
 
-Відкриється http://localhost:8501.
+Як додати новий матеріал
 
-Для перевірки згенерованого .abi в ABINIT:
-bash
+Поклади JSON у presets/materials/<id>.json з полями: id, title, ntypat, znucl, pseudos, natom, typat, acell, rprim, xred, ecut, ngkpt, toldfe, ntime, is_metal (+ occopt, tsmear для металів). Новий матеріал з’явиться в UI автоматично.
+Як додати новий воркфлоу
 
-mkdir -p ~/Projects/abinit-test
-cp ~/Downloads/si_scf_bulk.abi ~/Projects/abinit-test/si_scf.abi
-cd ~/Projects/abinit-test
-abinit si_scf.abi > log 2>&1
-grep -iE "etotal|Calculation completed|WARNING" log si_scf.abo | tail -n 30
+    Поклади .abi.j2 у templates/.
 
+    Поклади бірку <id>.meta.json у templates/workflows/ з полями id, title, description, goal, periodicity, nspecies, electronic, spin, chain, template, priority.
 
+    Пошук підхопить його без зміни коду.
 
+Псевдопотенціали та ліцензія
+
+Псевдопотенціали лежать у pseudos/, реєстр — pseudos/index.json.
+Відсутні файли можна завантажити з PseudoDojo через кнопку в UI.
+PseudoDojo pseudopotentials розповсюджуються за ліцензією CC BY 4.0 — див. http://www.pseudo-dojo.org
+Подальші кроки
+
+    Парсинг *_DOS файлу та графік DOS у UI.
+
+    Таблиця історії запусків із runs/.
+
+    Потокобезпека: обмеження OMP_NUM_THREADS=1 у запусках.
+
+    Розширення валідатора (optcell/ecutsm/dilatmx, NSCF tolwfr/nband, prtdos2 shiftk).
+
+    Складений ключ псевдо (znucl, xc, relativity) для SOC/FR та LDA/PBE.
+
+    Магнетизм (nsppol, spinat) і SOC (nspinor 2) у шаблонах і схемі.
+
+    Другий рівень конструктора: модулі/слоти + JSON-рецепт.
+
+    Фокус на ТГц-матеріалах (DFPT: фонони, діелектричний відгук, LO-TO).
