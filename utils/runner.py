@@ -2,6 +2,7 @@ from pathlib import Path
 from datetime import datetime
 import subprocess
 import shutil
+import uuid
 import re
 
 RUNS_DIR = Path(__file__).resolve().parent.parent / "runs"
@@ -29,7 +30,7 @@ def run_abinit_local(abi_content: str, abi_filename: str, timeout_sec: int = 60)
 
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
     stem = Path(abi_filename).stem
-    run_id = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{stem}"
+    run_id = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{stem}_{uuid.uuid4().hex[:4]}"
     run_dir = RUNS_DIR / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
 
@@ -56,20 +57,36 @@ def run_abinit_local(abi_content: str, abi_filename: str, timeout_sec: int = 60)
 
     log_path = run_dir / f"{stem}.log"
     log_path.write_text(stdout + ("\n--- STDERR ---\n" + stderr if stderr else ""), encoding="utf-8")
-
+    
     abo_path = run_dir / f"{stem}.abo"
-    abo_text = abo_path.read_text(encoding="utf-8", errors="replace") if abo_path.exists() else stdout
+    abo_text = abo_path.read_text(encoding="utf-8", errors="replace") if abo_path.exists() else ""
 
-    completed = "Calculation completed" in abo_text
-    has_error = "--- !ERROR" in abo_text or returncode != 0
+    combined_text = abo_text + "\n" + (stdout or "")
 
-    etotal = _extract_last(r"Total energy \(etotal\) \[Ha\]=\s*([-+]?\d+\.\d+(?:[Ee][-+]?\d+)?)", abo_text)
+    completed = "Calculation completed" in combined_text
+    has_error = "--- !ERROR" in combined_text or returncode != 0
+
+    etotal = _extract_last(
+        r"Total energy \(etotal\) \[Ha\]=\s*([-+]?\d+\.\d+(?:[Ee][-+]?\d+)?)",
+        combined_text,
+    )
     if etotal is None:
-        etotal = _extract_last(r"etotal\s+([-+]?\d+\.\d+(?:[Ee][-+]?\d+)?)", abo_text)
+        etotal = _extract_last(
+            r"etotal\s*:\s*([-+]?\d+\.\d+(?:[Ee][-+]?\d+)?)",
+            combined_text,
+        )
+    if etotal is None:
+        etotal = _extract_last(
+            r"etotal\s+([-+]?\d+\.\d+(?:[Ee][-+]?\d+)?)",
+            combined_text,
+        )
 
-    fermi = _extract_last(r"Fermi \(or HOMO\) energy \(hartree\)\s*=\s*([-+]?\d+\.\d+(?:[Ee][-+]?\d+)?)", abo_text)
+    fermi = _extract_last(
+        r"Fermi \(or HOMO\) energy \(hartree\)\s*=\s*([-+]?\d+\.\d+(?:[Ee][-+]?\d+)?)",
+        combined_text,
+    )
 
-    log_tail = "\n".join((abo_text or stdout).splitlines()[-40:])
+    log_tail = "\n".join(combined_text.splitlines()[-40:])
 
     ok = bool(completed and not has_error and not timed_out)
 

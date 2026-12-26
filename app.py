@@ -3,11 +3,14 @@ from pathlib import Path
 
 import streamlit as st
 
+import pandas as pd
+
 from utils.index_search import search
 from utils.renderer import render_template
 from utils.pseudo_manager import PSEUDO_DIR, resolve_pseudos, download_missing
 from utils.validator import validate_config
 from utils.runner import abinit_available, run_abinit_local
+from utils.batch_runner import run_batch, make_zip_from_results
 
 st.set_page_config(page_title="ABINIT Generator", page_icon="🧪")
 st.title("ABINIT Input Generator")
@@ -192,3 +195,138 @@ if gen_clicked or run_clicked:
         if res.get("log_tail"):
             with st.expander("Останні рядки виводу / .abo"):
                 st.code(res["log_tail"], language="text")
+
+# ---------- 4. Convergence / Batch запуск (SCF) ----------
+st.divider()
+st.subheader("4. Convergence helper (серія SCF)")
+
+st.caption("Для convergence-серій використовується шаблон `scf_bulk.abi.j2` (швидко й коректно для перевірки збіжності енергії).")
+
+sweep_mode = st.radio("Що змінювати в серії:", ["ecut", "ngkpt"], horizontal=True)
+
+if sweep_mode == "ecut":
+    ecut_list_str = st.text_input("Значення ecut (Ha) через кому:", value="16, 18, 20, 22, 24")
+else:
+    k_list_str = st.text_input("Значення k (N для N×N×N) або трійки через ';':", value="4, 6, 8")
+    st.caption("Приклади: `4, 6, 8` → `4 4 4`, `6 6 6`, `8 8 8`; або `4 4 4; 6 6 6`")
+
+bc1, bc2 = st.columns(2)
+with bc1:
+    max_workers = int(st.number_input("Паралельних процесів (ядер)", min_value=1, max_value=8, value=2, step=1))
+with bc2:
+    batch_timeout = int(st.number_input("Таймаут на один запуск (сек)", min_value=10, max_value=600, value=90, step=10))
+
+if not abinit_available():
+    st.info("`abinit` не знайдено в PATH — batch запуск вимкнено.")
+elif disabled:
+    st.warning("Виправте помилки конфігурації у блоці 2 перед batch-запуском.")
+else:
+    if st.button("🚀 Запустити серію (Batch)"):
+        tasks = []
+        base_ctx = dict(context)
+
+        if sweep_mode == "ecut":
+            raw = [x.strip() for x in ecut_list_str.split(",") if x.strip()]
+            for val in raw:
+                try:
+                    v = float(val)
+                except ValueError:
+                    st.error(f"Некоректне значення ecut: {val}")
+                    st.stop()
+                ctx_i = dict(base_ctx)
+                ctx_i["ecut"] = v
+                fname = f"{mat_id}_scf_bulk_ecut{v:g}.abi"
+                tasks.append({
+                    "label": f"ecut={v:g}",
+                    "param_value": v,
+                    "abi_filename": fname,
+                    "abi_content": render_template("scf_bulk.abi.j2", ctx_i),
+                    "timeout_sec": batch_timeout,
+                })
+        else:
+            raw_parts = [x.strip() for x in k_list_str.split(";") if x.strip()]
+            if len(raw_parts) == 1 and "," in raw_parts[0]:
+                raw_parts = [x.strip() for x in raw_parts[0].split(",") if x.strip()]
+            for part in raw_parts:
+                toks = part.replace(",", " ").split()
+                if len(toks) == 1:
+                    kstr = f"{toks[0]} {toks[0]} {toks[0]}"
+                    label_k = f"k={toks[0]}x{toks[0]}x{toks[0]}"
+                elif len(toks) == 3:
+                    kstr = " ".join(toks)
+                    label_k = f"k={toks[0]}x{toks[1]}x{toks[2]}"
+                else:
+                    st.error(f"Некоректний ngkpt: {part}")
+                    st.stop()
+                ctx_i = dict(base_ctx)
+                ctx_i["ngkpt"] = kstr
+                safe_k = kstr.replace(" ", "x")
+                fname = f"{mat_id}_scf_bulk_k{safe_k}.abi"
+                tasks.append({
+                    "label": label_k,
+                    "param_value": kstr,
+                    "abi_filename": fname,
+                    "abi_content": render_template("scf_bulk.abi.j2", ctx_i),
+                    "timeout_sec": batch_timeout,
+                })
+
+        if not tasks:
+            st.error("Список задач порожній.")
+        else:
+            progress = st.progress(0.0, text="Підготовка...")
+
+            def _cb(done, total, res):
+                progress.progress(
+                    done / total,
+                    text=f"Виконано {done}/{total}: {res.get('label')} (ok={res.get('ok')})",
+                )
+
+            with st.spinner("Batch виконується..."):
+                results = run_batch(tasks, max_workers=max_workers, progress_cb=_cb)
+            progress.progress(1.0, text="Готово")
+
+            natom = int(mat["natom"])
+            etots = [
+                float(r["etotal_ha"]) if r.get("etotal_ha") not in (None, "") else None
+                for r in results
+            ]
+            ref_e = None
+            for e in reversed(etots):
+                if e is not None:
+                    ref_e = e
+                    break
+
+            rows = []
+            for r, e in zip(results, etots):
+                delta_mev = ""
+                if e is not None and ref_e is not None:
+                    delta_mev = round((e - ref_e) * 27211.386 / natom, 3)
+                rows.append({
+                    "label": r.get("label"),
+                    "ok": "✓" if r.get("ok") else "✗",
+                    "etotal_Ha": r.get("etotal_ha"),
+                    "delta_meV/atom": delta_mev,
+                    "Fermi_Ha": r.get("fermi_ha"),
+                    "rc": r.get("returncode"),
+                    "dir": Path(r["run_dir"]).name if r.get("run_dir") else "",
+                })
+
+            st.dataframe(rows)
+
+            valid_pairs = [
+                (r.get("label"), e) for r, e in zip(results, etots) if e is not None
+            ]
+            if len(valid_pairs) >= 2:
+                df_chart = pd.DataFrame({
+                    sweep_mode: [lbl for lbl, _ in valid_pairs],
+                    "etotal_Ha": [e for _, e in valid_pairs],
+                }).set_index(sweep_mode)
+                st.line_chart(df_chart)
+
+            zip_buf = make_zip_from_results(results)
+            st.download_button(
+                "📦 Завантажити ZIP результатів серії",
+                data=zip_buf,
+                file_name=f"{mat_id}_{sweep_mode}_batch.zip",
+                mime="application/zip",
+            )
