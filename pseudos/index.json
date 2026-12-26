@@ -1,5 +1,15 @@
 {
   "elements": {
+    "40": {
+      "symbol": "Zr",
+      "filename": "40zr.psp8",
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Zr.psp8.gz"
+    },
+    "41": {
+      "symbol": "Nb",
+      "filename": "41nb.psp8",
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Nb.psp8.gz"
+    },
     "14": {
       "symbol": "Si",
       "filename": "14si.psp8",
