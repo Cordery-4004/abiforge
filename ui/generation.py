@@ -1,7 +1,9 @@
 import streamlit as st
 
+from ui.common import is_unsupported, is_blocked
 from utils.renderer import render_template
 from utils.runner import abinit_available, run_abinit_local
+from utils.validator import validate_rendered_abi
 
 
 def render_generation(intent_state: dict, mat_state: dict):
@@ -12,17 +14,12 @@ def render_generation(intent_state: dict, mat_state: dict):
     wf_id = wf["id"] if wf else "scf_bulk"
 
     mat_id = mat_state["mat_id"]
-    mat = mat_state["mat"]
     context = mat_state["context"]
 
     abi_filename = f"{mat_id}_{wf_id}.abi"
 
-    unsupported_intent = bool(not intent_state["results"]) or intent_state["spin_polarized"]
-    disabled = bool(
-        mat_state["errors"]
-        or mat_state["missing"]
-        or unsupported_intent
-    )
+    unsupported_intent = is_unsupported(intent_state)
+    disabled = is_blocked(intent_state, mat_state)
 
     if unsupported_intent:
         st.error(
@@ -52,6 +49,11 @@ def render_generation(intent_state: dict, mat_state: dict):
         abi_content = render_template(template_name, context)
         st.success(f"Файл згенеровано: `{wf_id}` ({template_name}) для `{mat_id}`")
         st.code(abi_content, language="text")
+        rendered_warnings = validate_rendered_abi(abi_content)
+        if rendered_warnings:
+            st.warning(
+                "Попередження з аналізу .abi:\n- " + "\n- ".join(rendered_warnings)
+            )
         try:
             st.download_button(
                 "Завантажити .abi",
@@ -84,8 +86,10 @@ def render_generation(intent_state: dict, mat_state: dict):
                 )
                 if res.get("timed_out"):
                     st.warning("Перевищено таймаут.")
-                if res.get("unconverged"):
+                if res.get("scf_unconverged"):
                     st.warning("SCF не збігся за nstep — результат позначено як невдалий.")
+                if res.get("relax_unconverged"):
+                    st.warning("Релаксація не збіглася за ntime — результат позначено як невдалий.")
 
             if res.get("log_tail"):
                 with st.expander("Останні рядки виводу / .abo"):

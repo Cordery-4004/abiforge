@@ -7,6 +7,7 @@ from utils.batch_runner import run_batch, make_zip_from_results
 from utils.renderer import render_template
 from utils.runner import abinit_available
 from ui.common import is_unsupported, is_blocked
+from utils.validator import validate_rendered_abi
 
 
 def _render_batch_table(batch_results: list[dict], mat: dict, sweep_mode: str, mat_id: str):
@@ -195,6 +196,12 @@ def render_convergence(intent_state: dict, mat_state: dict):
             st.error("Список задач порожній.")
             return
 
+        first_text = tasks[0]["abi_content"] if tasks else ""
+        if first_text:
+            rw = validate_rendered_abi(first_text)
+            if rw:
+                st.warning("Попередження з аналізу .abi (перше завдання):\n- " + "\n- ".join(rw))
+                
         progress = st.progress(0.0, text="Підготовка...")
 
         def _cb(done, total, res):
