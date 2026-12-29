@@ -7,7 +7,7 @@ import pandas as pd
 
 from utils.index_search import search
 from utils.renderer import render_template
-from utils.pseudo_manager import PSEUDO_DIR, resolve_pseudos, download_missing
+from utils.pseudo_manager import PSEUDO_DIR, resolve_pseudos, download_missing, recommended_ecut
 from utils.validator import validate_config
 from utils.runner import abinit_available, run_abinit_local
 from utils.batch_runner import run_batch, make_zip_from_results
@@ -87,6 +87,12 @@ acell = st.number_input("acell (Bohr)", value=float(mat["acell"]),
                         format="%.4f", key=f"acell_{mat_id}")
 ecut = st.number_input("ecut (Hartree)", value=float(mat["ecut"]),
                        format="%.2f", key=f"ecut_{mat_id}")
+ecut_rec = recommended_ecut(mat["znucl"])
+if ecut_rec and float(ecut) < float(ecut_rec):
+    st.warning(
+        f"ecut={ecut} Ha нижче рекомендованого PseudoDojo hint ({ecut_rec:g} Ha) для {mat_id}. "
+        "Для надійних результатів зробіть convergence-серію по ecut."
+    )
 ngkpt = st.text_input("ngkpt", value=mat["ngkpt"], key=f"ngkpt_{mat_id}")
 toldfe = st.text_input("toldfe", value=mat["toldfe"], key=f"toldfe_{mat_id}")
 ntime = int(st.number_input("ntime (для релаксації)", min_value=5, max_value=200,
@@ -160,7 +166,8 @@ context = {
 }
 
 abi_filename = f"{mat_id}_{wf_id}.abi"
-disabled = bool(errors or missing)
+unsupported_intent = bool(not results) or spin_polarized
+disabled = bool(errors or missing or unsupported_intent)
 
 timeout_sec = int(st.number_input(
     "Таймаут запуску ABINIT (сек)",
@@ -205,7 +212,7 @@ if gen_clicked or run_clicked:
 st.divider()
 st.subheader("4. Convergence helper (серія SCF)")
 
-st.caption("Для convergence-серій використовується шаблон `scf_bulk.abi.j2` (швидко й коректно для перевірки збіжності енергії).")
+st.caption("Для convergence-серій використовується шаблон `scf_bulk.abi.j2`.")
 
 sweep_mode = st.radio("Що змінювати в серії:", ["ecut", "ngkpt"], horizontal=True)
 
@@ -224,7 +231,7 @@ with bc2:
 if not abinit_available():
     st.info("`abinit` не знайдено в PATH — batch запуск вимкнено.")
 elif disabled:
-    st.warning("Виправте помилки конфігурації у блоці 2 перед batch-запуском.")
+    st.warning("Виправте помилки конфігурації у блоці 2/3 перед batch-запуском.")
 else:
     if st.button("🚀 Запустити серію (Batch)"):
         tasks = []
@@ -232,12 +239,12 @@ else:
 
         if sweep_mode == "ecut":
             raw = [x.strip() for x in ecut_list_str.split(",") if x.strip()]
-            for val in raw:
-                try:
-                    v = float(val)
-                except ValueError:
-                    st.error(f"Некоректне значення ecut: {val}")
-                    st.stop()
+            try:
+                vals = sorted(float(x) for x in raw)
+            except ValueError:
+                st.error("Некоректні значення ecut.")
+                st.stop()
+            for v in vals:
                 ctx_i = dict(base_ctx)
                 ctx_i["ecut"] = v
                 fname = f"{mat_id}_scf_bulk_ecut{v:g}.abi"
@@ -252,23 +259,29 @@ else:
             raw_parts = [x.strip() for x in k_list_str.split(";") if x.strip()]
             if len(raw_parts) == 1 and "," in raw_parts[0]:
                 raw_parts = [x.strip() for x in raw_parts[0].split(",") if x.strip()]
+            parsed_k = []
             for part in raw_parts:
                 toks = part.replace(",", " ").split()
                 if len(toks) == 1:
-                    kstr = f"{toks[0]} {toks[0]} {toks[0]}"
-                    label_k = f"k={toks[0]}x{toks[0]}x{toks[0]}"
+                    n = int(toks[0])
+                    kstr = f"{n} {n} {n}"
+                    sort_key = n * n * n
                 elif len(toks) == 3:
-                    kstr = " ".join(toks)
-                    label_k = f"k={toks[0]}x{toks[1]}x{toks[2]}"
+                    a, b, c = map(int, toks)
+                    kstr = f"{a} {b} {c}"
+                    sort_key = a * b * c
                 else:
                     st.error(f"Некоректний ngkpt: {part}")
                     st.stop()
+                parsed_k.append((sort_key, kstr))
+            parsed_k.sort(key=lambda x: x[0])
+            for _, kstr in parsed_k:
                 ctx_i = dict(base_ctx)
                 ctx_i["ngkpt"] = kstr
                 safe_k = kstr.replace(" ", "x")
                 fname = f"{mat_id}_scf_bulk_k{safe_k}.abi"
                 tasks.append({
-                    "label": label_k,
+                    "label": f"k={kstr.replace(' ', 'x')}",
                     "param_value": kstr,
                     "abi_filename": fname,
                     "abi_content": render_template("scf_bulk.abi.j2", ctx_i),
@@ -291,25 +304,27 @@ else:
             progress.progress(1.0, text="Готово")
 
             natom = int(mat["natom"])
-            etots = [
-                float(r["etotal_ha"]) if r.get("etotal_ha") not in (None, "") else None
+
+            valid_etots = [
+                float(r["etotal_ha"])
                 for r in results
+                if r.get("ok") and r.get("etotal_ha") not in (None, "")
             ]
-            ref_e = None
-            for e in reversed(etots):
-                if e is not None:
-                    ref_e = e
-                    break
+            ref_e = valid_etots[-1] if valid_etots else None
 
             rows = []
-            for r, e in zip(results, etots):
-                delta_mev = ""
-                if e is not None and ref_e is not None:
-                    delta_mev = round((e - ref_e) * 27211.386 / natom, 3)
+            for r in results:
+                ok_flag = bool(r.get("ok"))
+                e = float(r["etotal_ha"]) if ok_flag and r.get("etotal_ha") not in (None, "") else None
+                delta_mev = (
+                    round((e - ref_e) * 27211.386 / natom, 3)
+                    if e is not None and ref_e is not None
+                    else ""
+                )
                 rows.append({
                     "label": r.get("label"),
-                    "ok": "✓" if r.get("ok") else "✗",
-                    "etotal_Ha": r.get("etotal_ha"),
+                    "ok": "✓" if ok_flag else "✗",
+                    "etotal_Ha": e if e is not None else None,
                     "delta_meV/atom": delta_mev,
                     "Fermi_Ha": r.get("fermi_ha"),
                     "rc": r.get("returncode"),
@@ -319,7 +334,9 @@ else:
             st.dataframe(rows)
 
             valid_pairs = [
-                (r.get("label"), e) for r, e in zip(results, etots) if e is not None
+                (r.get("label"), float(r["etotal_ha"]))
+                for r in results
+                if r.get("ok") and r.get("etotal_ha") not in (None, "")
             ]
             if len(valid_pairs) >= 2:
                 df_chart = pd.DataFrame({
