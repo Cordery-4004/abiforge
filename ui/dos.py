@@ -7,6 +7,7 @@ import streamlit as st
 from utils.dos_parser import list_runs_with_dos, load_dos_for_run
 from utils.renderer import render_template
 from utils.runner import RUNS_DIR, abinit_available, run_abinit_local
+from utils.open_path import open_in_file_manager
 
 
 def _plot_dos(dos_data: dict):
@@ -24,10 +25,20 @@ def _plot_dos(dos_data: dict):
     ).encode(x="x:Q")
 
     st.altair_chart((line + rule).interactive(), use_container_width=True)
-    st.caption(
-        f"Файл: `{dos_data['path']}` · E_F = {dos_data['fermi_ha']:.5f} Ha "
-        f"({dos_data['fermi_ev']:.3f} eV) · точок: {dos_data['n_points']}"
-    )
+
+    c1, c2 = st.columns([4, 1])
+    with c1:
+        st.caption(
+            f"Файл: `{dos_data['path']}` · E_F = {dos_data['fermi_ha']:.5f} Ha "
+            f"({dos_data['fermi_ev']:.3f} eV) · точок: {dos_data['n_points']}"
+        )
+    with c2:
+        if st.button("📂 Тека запуску", key=f"open_dos_{Path(dos_data['run_dir']).name}"):
+            ok, msg = open_in_file_manager(Path(dos_data["run_dir"]))
+            if ok:
+                st.success(msg)
+            else:
+                st.error(msg)
 
 
 def render_dos(intent_state: dict, mat_state: dict):
@@ -92,12 +103,18 @@ def render_dos(intent_state: dict, mat_state: dict):
     if last_dir and Path(last_dir).name in run_names:
         default_idx = run_names.index(Path(last_dir).name)
 
+    if (
+        "dos_run_select" not in st.session_state
+        or st.session_state["dos_run_select"] not in run_names
+    ):
+        st.session_state["dos_run_select"] = run_names[default_idx]
+
     chosen_name = st.selectbox(
         "Оберіть запуск із DOS:",
         run_names,
-        index=default_idx,
         key="dos_run_select",
     )
+    
     chosen_dir = RUNS_DIR / chosen_name
     dos_data = load_dos_for_run(chosen_dir)
     if dos_data:
