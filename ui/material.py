@@ -26,15 +26,18 @@ def render_material(materials: dict, intent_state: dict):
             f"а бланк вказує nspecies={nspecies}. Це різні речі — може бути неконсистентно."
         )
 
-    acell = st.number_input("acell (Bohr)", value=float(mat["acell"]),
-                            format="%.4f", key=f"acell_{mat_id}")
-    ecut = st.number_input("ecut (Hartree)", value=float(mat["ecut"]),
-                           format="%.2f", key=f"ecut_{mat_id}")
-    ngkpt = st.text_input("ngkpt", value=mat["ngkpt"], key=f"ngkpt_{mat_id}")
-    toldfe = st.text_input("toldfe", value=mat["toldfe"], key=f"toldfe_{mat_id}")
-    ntime = int(st.number_input("ntime (для релаксації)", min_value=5, max_value=200,
-                                value=int(mat.get("ntime", 20)), step=1,
-                                key=f"ntime_{mat_id}"))
+    c1, c2 = st.columns(2)
+    with c1:
+        acell = st.number_input("acell (Bohr)", value=float(mat["acell"]),
+                                format="%.4f", key=f"acell_{mat_id}")
+        ecut = st.number_input("ecut (Hartree)", value=float(mat["ecut"]),
+                               format="%.2f", key=f"ecut_{mat_id}")
+        ngkpt = st.text_input("ngkpt", value=mat["ngkpt"], key=f"ngkpt_{mat_id}")
+    with c2:
+        toldfe = st.text_input("toldfe", value=mat["toldfe"], key=f"toldfe_{mat_id}")
+        ntime = int(st.number_input("ntime (для релаксації)", min_value=5, max_value=200,
+                                    value=int(mat.get("ntime", 20)), step=1,
+                                    key=f"ntime_{mat_id}"))
 
     ecut_rec = recommended_ecut(mat["znucl"])
     if ecut_rec and float(ecut) < float(ecut_rec):

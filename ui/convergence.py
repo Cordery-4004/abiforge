@@ -6,6 +6,7 @@ import streamlit as st
 from utils.batch_runner import run_batch, make_zip_from_results
 from utils.renderer import render_template
 from utils.runner import abinit_available
+from ui.common import is_unsupported, is_blocked
 
 
 def _render_batch_table(batch_results: list[dict], mat: dict, sweep_mode: str, mat_id: str):
@@ -37,7 +38,7 @@ def _render_batch_table(batch_results: list[dict], mat: dict, sweep_mode: str, m
             "dir": Path(r["run_dir"]).name if r.get("run_dir") else "",
         })
 
-    st.dataframe(rows)
+        st.dataframe(rows, use_container_width=True)
 
     valid_pairs = [
         (r.get("param_value"), float(r["etotal_ha"]))
@@ -81,12 +82,7 @@ def render_convergence(intent_state: dict, mat_state: dict):
     mat_id = mat_state["mat_id"]
     context = mat_state["context"]
 
-    unsupported_intent = bool(not intent_state["results"]) or intent_state["spin_polarized"]
-    disabled = bool(
-        mat_state["errors"]
-        or mat_state["missing"]
-        or unsupported_intent
-    )
+    disabled = is_blocked(intent_state, mat_state)
 
     sweep_mode = st.radio("Що змінювати в серії:", ["ecut", "ngkpt"], horizontal=True)
 
