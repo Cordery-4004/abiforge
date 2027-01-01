@@ -39,7 +39,7 @@ def _render_batch_table(batch_results: list[dict], mat: dict, sweep_mode: str, m
             "dir": Path(r["run_dir"]).name if r.get("run_dir") else "",
         })
 
-        st.dataframe(rows, use_container_width=True)
+    st.dataframe(rows, use_container_width=True)
 
     valid_pairs = [
         (r.get("param_value"), float(r["etotal_ha"]))
@@ -88,7 +88,13 @@ def render_convergence(intent_state: dict, mat_state: dict):
     sweep_mode = st.radio("Що змінювати в серії:", ["ecut", "ngkpt"], horizontal=True)
 
     if sweep_mode == "ecut":
-        ecut_list_str = st.text_input("Значення ecut (Ha) через кому:", value="16, 18, 20, 22, 24")
+        center = mat_state.get("ecut_rec") or mat["ecut"]
+        default_ecuts = ", ".join(f"{center + d:g}" for d in (-8, -4, 0, 4, 8))
+        ecut_list_str = st.text_input(
+            "Значення ecut (Ha) через кому:",
+            value=default_ecuts,
+            key=f"conv_ecuts_{mat_id}",
+        )
         k_list_str = ""
         values_str = ecut_list_str
     else:
@@ -128,15 +134,9 @@ def render_convergence(intent_state: dict, mat_state: dict):
         tasks = []
         base_ctx = dict(context)
 
+
         if sweep_mode == "ecut":
-            rec = mat_state.get("ecut_rec") or float(context["ecut"])
-            default_ecuts = ", ".join(f"{rec + d:g}" for d in (-8, -4, 0, 4, 8))
-            ecut_list_str = st.text_input(
-                "Значення ecut (Ha) через кому:",
-                value=default_ecuts,
-                key=f"conv_ecuts_{mat_id}",
-            )
-            k_list_str = ""
+            raw = [x.strip() for x in ecut_list_str.split(",") if x.strip()]
             try:
                 vals = sorted(set(float(x) for x in raw))
             except ValueError:

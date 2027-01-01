@@ -29,10 +29,9 @@ def render_material(materials: dict, intent_state: dict):
 
     ecut_rec = recommended_ecut(mat["znucl"])
     default_ecut = float(mat.get("ecut") or ecut_rec or 45.0)
-    
     c1, c2 = st.columns(2)
     with c1:
-        acell = st.number_input("acell (Bohr)", value=default_ecut,
+        acell = st.number_input("acell (Bohr)", value=float(mat["acell"]),
                                 format="%.4f", key=f"acell_{mat_id}")
         ecut = st.number_input("ecut (Hartree)", value=default_ecut,
                                format="%.2f", key=f"ecut_{mat_id}")
