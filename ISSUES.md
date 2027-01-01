@@ -12,7 +12,7 @@
 - [ ] **#7** `scf_molecule.abi.j2`: немає `pseudos`/`pp_dirpath`, `znucl` рендериться як список у дужках, координати зашиті. Вимкнути в UI.
 
 ## Середні
-- [ ] **#8** Немає `OMP_NUM_THREADS=1` (і OPENBLAS, MKL) у `runner.py`, хоча `CLAUDE.md` каже, що є.
+- [x] **#8** Немає `OMP_NUM_THREADS=1` (і OPENBLAS, MKL) у `runner.py`, хоча `CLAUDE.md` каже, що є.
 - [ ] **#9** `ui/convergence.py`: `st.dataframe` усередині циклу.
 - [ ] **#10** Там само: у `sig` немає `toldfe`; еталон ΔE — «останній успішний», а не найточніший.
 - [ ] **#11** `ui/history.py` не підключений в `app.py`.
