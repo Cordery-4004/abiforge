@@ -8,6 +8,7 @@ from utils.dos_parser import list_runs_with_dos, load_dos_for_run
 from utils.renderer import render_template
 from utils.runner import RUNS_DIR, abinit_available, run_abinit_local
 from utils.open_path import open_in_file_manager
+from ui.common import render_last_run
 
 
 def _plot_dos(dos_data: dict):
@@ -88,18 +89,14 @@ def render_dos(intent_state: dict, mat_state: dict):
             if res.get("ok"):
                 st.success(f"Розрахунок завершено! Тека: `{res['run_dir']}`")
                 st.session_state["dos_last_dir"] = res["run_dir"]
-            chosen_dir = RUNS_DIR / chosen_name
-            try:
-                dos_data = load_dos_for_run(chosen_dir)
-            except ValueError as e:
-                st.error(str(e))
-                return
-
-            if dos_data:
-                _plot_dos(dos_data)
             else:
-                st.warning("Не вдалося розпарсити DOS із цього запуску.")
+                st.error(f"Запуск невдався (returncode={res.get('returncode')}).")
+                if res.get("log_tail"):
+                    with st.expander("Останні рядки виводу"):
+                        st.code(res["log_tail"], language="text")
 
+    
+    render_last_run("dos_last_dir")
     st.divider()
     st.markdown("#### Перегляд DOS із виконаних запусків (`runs/`)")
 

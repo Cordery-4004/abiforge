@@ -9,3 +9,7 @@ __pycache__/
 *.files
 *.out
 runs/
+.agents/
+.claude/
+files/
+*.abi
