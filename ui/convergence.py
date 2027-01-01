@@ -129,7 +129,14 @@ def render_convergence(intent_state: dict, mat_state: dict):
         base_ctx = dict(context)
 
         if sweep_mode == "ecut":
-            raw = [x.strip() for x in ecut_list_str.split(",") if x.strip()]
+            rec = mat_state.get("ecut_rec") or float(context["ecut"])
+            default_ecuts = ", ".join(f"{rec + d:g}" for d in (-8, -4, 0, 4, 8))
+            ecut_list_str = st.text_input(
+                "Значення ecut (Ha) через кому:",
+                value=default_ecuts,
+                key=f"conv_ecuts_{mat_id}",
+            )
+            k_list_str = ""
             try:
                 vals = sorted(set(float(x) for x in raw))
             except ValueError:

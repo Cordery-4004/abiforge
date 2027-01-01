@@ -43,15 +43,13 @@ def download_missing(missing):
         with gzip.open(tmp, "rb") as f_in, open(dest, "wb") as f_out:
             shutil.copyfileobj(f_in, f_out)
         tmp.unlink()
-
+        
 def recommended_ecut(znucl_list: list[int]) -> float | None:
     idx = load_index()
-    vals = []
-    for z in znucl_list:
-        entry = idx.get(str(z))
-        if entry and entry.get("ecut_hint") is not None:
-            vals.append(float(entry["ecut_hint"]))
-    return max(vals) if vals else None
+    vals = [idx.get(str(z), {}).get("ecut_hint") for z in znucl_list]
+    if any(v is None for v in vals):
+        return None
+    return float(max(vals))
 
 def valence_electrons(pseudos: list[str], typat: list[int]) -> float:
     """Кількість валентних електронів у комірці (zion із заголовків .psp8)."""
