@@ -1,0 +1,55 @@
+# AbiForge — GitHub Project Board (abinit-project-demo)
+
+- [x] #1 [v0.1] Streamlit UI: бланк Intent + реактивний пошук воркфлоу — **Done**
+- [x] #2 [v0.1] Матеріали як JSON (Si, Ge, NaCl) + універсальні Jinja2 шаблони — **Done**
+- [x] #3 [v0.1] Менеджер псевдопотенціалів (PseudoDojo index + auto-download) — **Done**
+- [x] #4 [v0.1] Наскрізна перевірка Si SCF в ABINIT 9.10.4 — **Done**
+- [ ] #5 MVP-2: Розбити .j2 шаблони на модулі (structure, kpoints, scf, relax) + JSON-рецепт — **Todo**
+- [x] #6 Валідатор параметрів (utils/validator.py): ecut > 0, ngkpt, len(pseudos)==ntypat, metal->occopt — **Done**
+- [ ] #7 Додати матеріали: GaAs (2 види атомів) та H2O (ізольована молекула) — **Todo**
+- [x] #8 Кнопка локального запуску ABINIT з UI (subprocess + runs/ + timeout + парсинг etotal) — **Done**
+- [ ] #9 Написати PROJECT_STATE.md / AI_INSTRUCTIONS.md для чекпоінтів ШІ — **Todo**
+- [ ] #10 Промпт-парсер: природний запит → заповнення бланка Intent (ШІ не пише сирий ABINIT) — **Todo**
+- [ ] #11 Схема JSON-рецепта (recipe.schema.json) + правила сумісності слотів — **Todo**
+- [ ] #12 ZIP-експорт проєкту (.abi + README + run.sh) — **Todo**
+- [ ] #13 Пошук по каталогу модулів і матеріалів (fuzzy search) — **Todo**
+- [ ] #14 Воркфлоу: SCF + Relax (перевірка стабільності, відсутність м’яких мод) — **Todo**
+- [ ] #15 Воркфлоу DFPT: фонони (rfphon, rfatpol, rfdir, qpt) — **Todo**
+- [ ] #16 Воркфлоу DFPT: діелектричний тензор + Born charges (rfelfd) — **Todo**
+- [ ] #17 Постобробка: LO-TO розщеплення (NAC) та ІЧ/ТГц активні моди — **Todo**
+- [ ] #18 Воркфлоу оптики/ТГц спектрів (optic, діелектрична функція) — **Todo**
+- [ ] #19 Скрипт постобробки: графіки фононного DOS / спектрів (matplotlib/plotly) — **Todo**
+- [ ] #20 Бібліотека пресетів полярних/ТГц матеріалів (GaAs, LiNbO3, BaTiO3, SiC) — **Todo**
+- [ ] #21 Український туторіал для новачків у ab initio (покроковий гайд) — **Todo**
+- [ ] #22 Скріншоти/демо-сценарій для показу на кафедрі — **Todo**
+- [ ] #23 Validator: ecut sanity check за ecut_min/ecut_recommended із PseudoDojo — **Todo**
+- [ ] #24 Validator: k-сітка heuristic (ngkpt * acell, metal vs insulator) + kptopt для isolated — **Todo**
+- [ ] #25 Validator: перевірка optcell -> ecutsm > 0 та dilatmx > 1 — **Todo**
+- [ ] #26 Convergence helper: серія запусків по ecut/ngkpt + парсинг etotal у графік — **Todo**
+- [x] #27 TiC metallic relax + локальний раннер ABINIT з UI (виконано) — **Done**
+- [ ] #28 Додати матеріали ZrC та NbC + псевдо PseudoDojo — **Todo**
+- [x] #29 Convergence helper: серія ecut/ngkpt + графіки etotal — **Done**
+- [x] #30 Batch-режим: ProcessPoolExecutor для незалежних запусків + прогрес-бар — **Done**
+- [ ] #31 ZIP-експорт результатів запуску/пакету (.abi, .abo, .log) — **Todo**
+- [ ] #32 MPI-запуск (mpirun -np N) як опція в UI — **Todo**
+- [ ] #33 Файлова черга задач (queue.json + фоновий воркер) — **Todo**
+- [ ] #34 Воркфлоу scf_dos (SCF -> NSCF -> DOS) — **Todo**
+- [ ] #35 Історія запусків у UI (таблиця runs/) — **Todo**
+- [ ] #36 Validator: ecut_min / ecut_recommended із PseudoDojo — **Todo**
+- [ ] #37 Runner/Batch: OMP_NUM_THREADS=1 та інші thread-env для ProcessPoolExecutor — **Todo**
+- [ ] #38 Runner/Batch: OMP_NUM_THREADS=1 та інші thread-env для ProcessPoolExecutor — **Todo**
+- [ ] #39 Validator: optcell -> ecutsm/dilatmx; iscf<0 -> tolwfr/nband; prtdos2 -> shiftk/kptopt — **Todo**
+- [ ] #40 Pseudo index: складений ключ (znucl, xc, relativity) для SOC/FR та LDA/PBE — **Todo**
+- [ ] #41 UI: парсинг *_DOS + графік густини станів — **Todo**
+- [ ] #42 UI: історія запусків із runs/ — **Todo**
+- [ ] #43 Магнетизм (nsppol/spinat) + SOC (nspinor 2) у шаблонах і схемі матеріалів — **Todo**
+- [ ] #44 Опційно: мінімальні pytest-тести для validator/renderer — **Todo**
+- [ ] #45 Опційно: додати пресет HfC до ряду карбідів — **Todo**
+- [ ] #46 Поширення AbiForge: розділити Generator-only vs Full local runner для інших НЗ — **Todo**
+- [ ] #47 Docker / Apptainer (Singularity) контейнер з ABINIT + псевдо для легкого запуску — **Todo**
+- [ ] #48 Двомовний UI (UA/EN) та англомовний README/туторіал — **Todo**
+- [ ] #49 Пакети матеріалів і воркфлоу: import/export JSON-паку для лабораторних — **Todo**
+- [ ] #50 Педагогічний шар в UI: підказки до параметрів (ecut, ngkpt, occopt, ecutsm) і типові помилки — **Todo**
+- [ ] #51 Методичка/туторіал для новачків ab initio (від встановлення до SCF/relax/DOS) — **Todo**
+- [ ] #52 Презентація AbiForge як методичного інструменту (кафедра/PFIMCI) + Zenodo DOI — **Todo**
+- [ ] #53 Оформлення AbiForge для CV/PhD: публічний реліз, LICENSE, скрінкаст демо — **Todo**
