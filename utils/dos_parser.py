@@ -27,6 +27,24 @@ def parse_fermi_from_abo(run_dir: Path) -> float | None:
     )
     return float(matches[-1]) if matches else None
 
+_NUM = r"([-+]?\d+\.\d+(?:[Ee][-+]?\d+)?)"
+
+
+def parse_fermi_from_dos(dos_path: Path) -> float | None:
+    """E_F із заголовка *_DOS (рядок '# Fermi energy :')."""
+    text = Path(dos_path).read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"^\s*#.*Fermi energy\s*:\s*" + _NUM, text, re.M)
+    return float(m.group(1)) if m else None
+
+
+def parse_last_fermie_from_abo(run_dir: Path) -> float | None:
+    """Останній 'fermie :' у .abo (для DOS-запуску це датасет 2)."""
+    abos = sorted(run_dir.glob("*.abo"))
+    if not abos:
+        return None
+    text = abos[0].read_text(encoding="utf-8", errors="replace")
+    matches = re.findall(r"^\s*fermie\s*:\s*" + _NUM, text, re.M)
+    return float(matches[-1]) if matches else None
 
 def parse_dos_file(path: Path) -> dict:
     energies_ha = []
@@ -67,9 +85,13 @@ def load_dos_for_run(run_dir: Path) -> dict | None:
     if parsed["n_points"] == 0:
         return None
 
-    fermi_ha = parse_fermi_from_abo(run_dir)
+    fermi_ha = parse_fermi_from_dos(dos_path)
+    fermi_source = "заголовок DOS"
+    if fermi_ha is None or fermi_ha == 0.0:
+        fermi_ha = parse_last_fermie_from_abo(run_dir)
+        fermi_source = ".abo, останній датасет"
     if fermi_ha is None:
-        fermi_ha = 0.0
+        raise ValueError("Не знайдено E_F ні у файлі DOS, ні в .abo.")
 
     energies_ev = [(e - fermi_ha) * HARTREE_TO_EV for e in parsed["energies_ha"]]
     dos_per_ev = [d / HARTREE_TO_EV for d in parsed["dos_per_ha"]]
@@ -78,6 +100,7 @@ def load_dos_for_run(run_dir: Path) -> dict | None:
         "path": str(dos_path),
         "run_dir": str(run_dir),
         "fermi_ha": fermi_ha,
+        "fermi_source": fermi_source,
         "fermi_ev": fermi_ha * HARTREE_TO_EV,
         "energies_ev": energies_ev,
         "dos_per_ev": dos_per_ev,
