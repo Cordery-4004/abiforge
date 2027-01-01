@@ -1,44 +1,52 @@
 {
   "elements": {
-    "40": {
-      "symbol": "Zr",
-      "filename": "40zr.psp8",
-      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Zr.psp8.gz"
-    },
-    "41": {
-      "symbol": "Nb",
-      "filename": "41nb.psp8",
-      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Nb.psp8.gz"
-    },
     "14": {
       "symbol": "Si",
       "filename": "14si.psp8",
-      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Si.psp8.gz"
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Si.psp8.gz",
+      "ecut_hint": 16
     },
     "32": {
       "symbol": "Ge",
       "filename": "32ge.psp8",
-      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Ge.psp8.gz"
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Ge.psp8.gz",
+      "ecut_hint": 20
     },
     "11": {
       "symbol": "Na",
       "filename": "11na.psp8",
-      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Na.psp8.gz"
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Na.psp8.gz",
+      "ecut_hint": 14
     },
     "17": {
       "symbol": "Cl",
       "filename": "17cl.psp8",
-      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Cl.psp8.gz"
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Cl.psp8.gz",
+      "ecut_hint": 18
     },
     "22": {
       "symbol": "Ti",
       "filename": "22ti.psp8",
-      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Ti.psp8.gz"
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Ti.psp8.gz",
+      "ecut_hint": 30
     },
     "6": {
       "symbol": "C",
       "filename": "06c.psp8",
-      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/C.psp8.gz"
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/C.psp8.gz",
+      "ecut_hint": 35
+    },
+    "40": {
+      "symbol": "Zr",
+      "filename": "40zr.psp8",
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Zr.psp8.gz",
+      "ecut_hint": 30
+    },
+    "41": {
+      "symbol": "Nb",
+      "filename": "41nb.psp8",
+      "url": "http://www.pseudo-dojo.org/pseudos/nc-sr-04_pbe_standard/Nb.psp8.gz",
+      "ecut_hint": 28
     }
   }
 }

@@ -6,6 +6,7 @@ from ui.material import render_material
 from ui.generation import render_generation
 from ui.convergence import render_convergence
 from ui.dos import render_dos
+from ui.history import render_history
 
 st.set_page_config(
     page_title="AbiForge — ABINIT Generator",
@@ -16,12 +17,13 @@ st.title("AbiForge — ABINIT Input Generator")
 
 materials = load_materials()
 
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
     "1. Бланк",
     "2. Матеріал",
     "3. Генерація",
     "4. Convergence",
     "5. DOS",
+    "6. Історія",
 ])
 
 with tab1:
@@ -34,8 +36,9 @@ with tab4:
     render_convergence(intent_state, mat_state)
 with tab5:
     render_dos(intent_state, mat_state)
+with tab6:
+    render_history()
 
-# --- Sidebar ---
 with st.sidebar:
     st.header("Поточний вибір")
     st.write(f"Матеріал: `{mat_state['mat_id']}`")

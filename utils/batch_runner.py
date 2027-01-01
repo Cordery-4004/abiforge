@@ -1,6 +1,6 @@
-import multiprocessing
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+import csv
 import io
 import zipfile
 
@@ -18,18 +18,17 @@ def _worker(task: dict) -> dict:
     return res
 
 
-def run_batch(tasks: list[dict], max_workers: int = 2, progress_cb=None) -> list[dict]:
+def run_batch(tasks, max_workers=2, progress_cb=None):
     """
-    Паралельний запуск незалежних задач ABINIT через ProcessPoolExecutor.
+    Паралельний запуск незалежних задач ABINIT через ThreadPoolExecutor.
     """
     if not tasks:
         return []
 
     results = []
-    mp_ctx = multiprocessing.get_context("spawn")
     total = len(tasks)
 
-    with ProcessPoolExecutor(max_workers=max_workers, mp_context=mp_ctx) as ex:
+    with ThreadPoolExecutor(max_workers=max_workers) as ex:
         future_map = {ex.submit(_worker, t): t for t in tasks}
         done = 0
         for fut in as_completed(future_map):
@@ -60,15 +59,16 @@ def make_zip_from_results(results: list[dict]) -> io.BytesIO:
     Збирає .abi/.abo/.log із кожної теки запуску + summary.csv в один ZIP.
     """
     buf = io.BytesIO()
-    summary = ["label,param,ok,etotal_ha,fermi_ha,returncode,run_dir"]
+    table = io.StringIO()
+    writer = csv.writer(table, lineterminator="\n")
+    writer.writerow(["label", "param", "ok", "etotal_ha", "fermi_ha", "returncode", "run_dir"])
 
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for res in results:
-            summary.append(
-                f"{res.get('label', '')},{res.get('param_value', '')},{res.get('ok')},"
-                f"{res.get('etotal_ha', '')},{res.get('fermi_ha', '')},"
-                f"{res.get('returncode', '')},{res.get('run_dir', '')}"
-            )
+            writer.writerow([
+                res.get(k) for k in
+                ("label", "param_value", "ok", "etotal_ha", "fermi_ha", "returncode", "run_dir")
+            ])
             rdir = res.get("run_dir")
             if rdir:
                 p = Path(rdir)
@@ -76,7 +76,7 @@ def make_zip_from_results(results: list[dict]) -> io.BytesIO:
                     for f in p.iterdir():
                         if f.is_file() and f.suffix in (".abi", ".abo", ".log"):
                             zf.write(f, arcname=f"{p.name}/{f.name}")
-        zf.writestr("summary.csv", "\n".join(summary))
+        zf.writestr("summary.csv", table.getvalue())
 
     buf.seek(0)
     return buf
