@@ -74,15 +74,20 @@ def run_abinit_local(abi_content: str, abi_filename: str, timeout_sec: int = 60)
     completed = "Calculation completed" in combined_text
     has_error = "--- !ERROR" in combined_text or returncode != 0
 
+    # ABINIT позначає незбіжність YAML-тегами; текстові фрази залишені як запасний варіант
+    def has_warning(tag: str) -> bool:
+        return re.search(rf"^\s*---\s*!{tag}\b", combined_text, re.M) is not None
+
     scf_unconverged = (
-        "not enough SCF cycles" in combined_text
-        or "was not enough SCF cycles" in combined_text
+        has_warning("ScfConvergenceWarning")
+        or "not enough SCF cycles" in combined_text
     )
+    nscf_unconverged = has_warning("NscfConvergenceWarning")
     relax_unconverged = (
-        "was not enough Broyd/MD steps" in combined_text
+        has_warning("RelaxConvergenceWarning")
         or "not enough Broyd" in combined_text
     )
-    unconverged = scf_unconverged or relax_unconverged
+    unconverged = scf_unconverged or nscf_unconverged or relax_unconverged
 
     etotal = _extract_last(
         r"Total energy \(etotal\) \[Ha\]=\s*([-+]?\d+\.\d+(?:[Ee][-+]?\d+)?)",
@@ -126,4 +131,5 @@ def run_abinit_local(abi_content: str, abi_filename: str, timeout_sec: int = 60)
         "etotal_ha": etotal,
         "fermi_ha": fermi,
         "log_tail": log_tail,
+        "nscf_unconverged": nscf_unconverged,
     }

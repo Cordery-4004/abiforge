@@ -88,6 +88,8 @@ def render_generation(intent_state: dict, mat_state: dict):
                     st.warning("Перевищено таймаут.")
                 if res.get("scf_unconverged"):
                     st.warning("SCF не збігся за nstep — результат позначено як невдалий.")
+                if res.get("nscf_unconverged"):
+                    st.warning("NSCF не збігся за nstep — результат позначено як невдалий.")
                 if res.get("relax_unconverged"):
                     st.warning("Релаксація не збіглася за ntime — результат позначено як невдалий.")
 
