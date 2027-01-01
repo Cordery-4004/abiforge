@@ -5,6 +5,7 @@ from utils.pseudo_manager import (
     resolve_pseudos,
     download_missing,
     recommended_ecut,
+    recommended_nband,
 )
 from utils.validator import validate_config
 
@@ -79,6 +80,13 @@ def render_material(materials: dict, intent_state: dict):
     }
     errors, warnings = validate_config(mat, params, pseudos_resolved)
 
+    nocc, nband_dos, nbdbuf_dos = None, None, 4
+    if not missing:
+        try:
+            nocc, nband_dos = recommended_nband(pseudos_resolved, mat["typat"], nbdbuf_dos)
+        except (OSError, ValueError, IndexError) as e:
+            errors.append(f"Не вдалося прочитати zion із псевдопотенціалу: {e}")
+
     if errors:
         st.error("Помилки конфігурації:\n- " + "\n- ".join(errors))
     if warnings:
@@ -105,6 +113,8 @@ def render_material(materials: dict, intent_state: dict):
         "ecut": ecut,
         "ntypat": mat["ntypat"],
         "znucl": mat["znucl"],
+        "nband_dos": nband_dos,
+        "nbdbuf_dos": nbdbuf_dos,
         "pseudos": pseudos_resolved,
         "natom": mat["natom"],
         "typat": mat["typat"],
@@ -128,4 +138,5 @@ def render_material(materials: dict, intent_state: dict):
         "errors": errors,
         "warnings": warnings,
         "ecut_rec": ecut_rec,
+        "nocc": nocc,
     }

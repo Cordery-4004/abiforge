@@ -31,6 +31,7 @@ tsmear {{ tsmear }}
 {% endif %}
 
 # --- Датасет 1: SCF ---
+nband1 {{ nband_dos }}
 ngkpt1 {{ ngkpt }}
 nshiftk1 4
 shiftk1 0.5 0.5 0.5
@@ -45,7 +46,8 @@ prtwf1 1
 iscf2 -3
 getden2 1
 ngkpt2 {{ ngkpt_dos | default("8 8 8") }}
-nband2 {{ nband_dos | default(16) }}
+nband2 {{ nband_dos }}
+nbdbuf2 {{ nbdbuf_dos }}
 tolwfr2 1.0d-18
 
 {% if is_metal %}

@@ -30,7 +30,7 @@ def _plot_dos(dos_data: dict):
     with c1:
         st.caption(
             f"Файл: `{dos_data['path']}` · E_F = {dos_data['fermi_ha']:.5f} Ha "
-            f"({dos_data['fermi_ev']:.3f} eV) · точок: {dos_data['n_points']}"
+            f"({dos_data['fermi_ev']:.3f} eV, {dos_data['fermi_source']}) · точок: {dos_data['n_points']}"
         )
     with c2:
         if st.button("📂 Тека запуску", key=f"open_dos_{Path(dos_data['run_dir']).name}"):
@@ -60,8 +60,13 @@ def render_dos(intent_state: dict, mat_state: dict):
         with c1:
             dos_kgrid = st.text_input("DOS k-сітка (N×N×N)", value="8 8 8", key=f"dos_kgrid_{mat_id}")
         with c2:
+            nbdbuf = context["nbdbuf_dos"]
             dos_nband = int(st.number_input(
-                "nband (DOS)", min_value=4, max_value=64, value=16, step=2,
+                "nband (DOS)",
+                min_value=mat_state["nocc"] + nbdbuf + 4,
+                max_value=200,
+                value=context["nband_dos"],
+                step=2,
                 key=f"dos_nband_{mat_id}",
             ))
         with c3:
@@ -83,11 +88,17 @@ def render_dos(intent_state: dict, mat_state: dict):
             if res.get("ok"):
                 st.success(f"Розрахунок завершено! Тека: `{res['run_dir']}`")
                 st.session_state["dos_last_dir"] = res["run_dir"]
+            chosen_dir = RUNS_DIR / chosen_name
+            try:
+                dos_data = load_dos_for_run(chosen_dir)
+            except ValueError as e:
+                st.error(str(e))
+                return
+
+            if dos_data:
+                _plot_dos(dos_data)
             else:
-                st.error(f"Запуск невдався (returncode={res.get('returncode')}).")
-                if res.get("log_tail"):
-                    with st.expander("Останні рядки виводу"):
-                        st.code(res["log_tail"], language="text")
+                st.warning("Не вдалося розпарсити DOS із цього запуску.")
 
     st.divider()
     st.markdown("#### Перегляд DOS із виконаних запусків (`runs/`)")

@@ -3,6 +3,7 @@ import json
 import gzip
 import shutil
 import urllib.request
+import math
 
 PSEUDO_DIR = Path(__file__).resolve().parent.parent / "pseudos"
 INDEX_PATH = PSEUDO_DIR / "index.json"
@@ -51,3 +52,20 @@ def recommended_ecut(znucl_list: list[int]) -> float | None:
         if entry and entry.get("ecut_hint") is not None:
             vals.append(float(entry["ecut_hint"]))
     return max(vals) if vals else None
+
+def valence_electrons(pseudos: list[str], typat: list[int]) -> float:
+    """Кількість валентних електронів у комірці (zion із заголовків .psp8)."""
+    zions = []
+    for fn in pseudos:
+        with open(PSEUDO_DIR / fn, encoding="utf-8", errors="replace") as f:
+            f.readline()  # назва
+            parts = f.readline().split()  # zatom zion pspd
+        zions.append(float(parts[1].replace("D", "E")))
+    return sum(zions[t - 1] for t in typat)
+
+
+def recommended_nband(pseudos: list[str], typat: list[int], nbdbuf: int = 4) -> tuple[int, int]:
+    """Повертає (зайняті зони, рекомендований nband) для DOS без спіну."""
+    nocc = math.ceil(valence_electrons(pseudos, typat) / 2)
+    nempty = max(8, math.ceil(nocc / 2))
+    return nocc, nocc + nempty + nbdbuf
